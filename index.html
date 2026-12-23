@@ -1,0 +1,77 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#174a96"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-192.png"><title>Tienda escolar</title>
+<style>
+:root{--azul:#174a96;--verde:#1d7a3c;--oro:#f0b323;--f:#f6f8fb;--t:#14213d}
+*{box-sizing:border-box}body{margin:0;font-family:'Trebuchet MS',system-ui,sans-serif;background:var(--f);color:var(--t);padding-bottom:90px}
+header{background:var(--azul);color:#fff;text-align:center;padding:20px 14px;border-bottom:7px solid var(--oro)}
+header img{width:96px;height:96px;border-radius:50%}h1{font-size:1.25rem;margin:8px 0 0}
+nav{display:flex;gap:6px;overflow:auto;padding:12px;position:sticky;top:0;background:var(--f);z-index:2}
+button,select,input{font:inherit;padding:9px 12px;border-radius:8px;border:1px solid #bcc7d8;background:#fff;color:var(--t)}
+button{cursor:pointer}button.on{background:var(--azul);color:#fff}button.v{background:var(--verde);border-color:var(--verde);color:#fff;font-weight:bold}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;padding:0 12px;max-width:1000px;margin:auto}
+article{background:#fff;border:1px solid #dde3ee;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:7px}
+article img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px}h3{font-size:.95rem;margin:0;flex:1}b{color:var(--azul)}
+#barra{position:fixed;left:12px;right:12px;bottom:12px;z-index:3;padding:15px}
+dialog{width:min(440px,94vw);border:0;border-radius:12px;padding:16px}
+.l{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid #ddd}.l span{flex:1}
+dialog input{width:100%;margin-top:8px}
+#inst{text-align:center}#inst img{width:80px}
+</style></head><body>
+<header><img id="logo" alt="Escudo"><h1 id="titulo"></h1></header>
+<nav id="cats"></nav><main id="lista"></main>
+<button id="barra" class="v"></button>
+<dialog id="dlg"><h2>Tu carrito</h2><div id="items"></div><p id="total"></p>
+<input id="nom" placeholder="Nombre del representante"><input id="est" placeholder="Estudiante y grado (opcional)">
+<p><button class="v" id="comprar">Enviar pedido por WhatsApp</button> <button id="cerrar">Seguir viendo</button></p></dialog>
+<dialog id="inst"><img src="icono-192.png" alt=""><h2>Instala la tienda en tu teléfono</h2><p id="como">Tendrás el escudo en tu pantalla de inicio para entrar rápido.</p>
+<p><button class="v" id="si">Instalar</button> <button id="no">Ahora no</button></p></dialog>
+<script src="datos.js"></script>
+<script>
+const D=window.DATOS,$=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let cat='Todo',car=[];
+try{car=JSON.parse(localStorage.getItem('carrito'))||[]}catch(e){}
+// Descarta productos que ya no existen y toma el precio actual
+car=car.filter(x=>{const p=D.productos.find(p=>p.nombre===x.n&&p.visible);if(p)x.p=p.precio;return p});
+const precio=n=>n>0?D.moneda+n.toFixed(2):'Precio por consultar';
+const suma=()=>car.reduce((a,x)=>a+x.p*x.c,0);
+const totalTxt=()=>precio(suma())+(car.some(x=>!(x.p>0))&&suma()>0?' (más artículos por consultar)':'');
+function ver(){
+ const cs=['Todo',...new Set(D.productos.filter(p=>p.visible).map(p=>p.categoria))];
+ $('cats').innerHTML=cs.map(c=>`<button class="${c===cat?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+ $('lista').innerHTML=D.productos.map((p,i)=>!p.visible||(cat!=='Todo'&&p.categoria!==cat)?'':`<article><img src="${p.foto}" alt="${esc(p.nombre)}" loading="lazy"><h3>${esc(p.nombre)}</h3><b>${precio(p.precio)}</b>
+ <select id="t${i}" aria-label="Talla"><option value="">Elige talla</option>${p.tallas.split(',').filter(Boolean).map(t=>`<option>${esc(t.trim())}</option>`).join('')}</select><button class="v" data-a="${i}">Agregar</button></article>`).join('');
+ carrito();
+}
+function carrito(){
+ try{localStorage.setItem('carrito',JSON.stringify(car))}catch(e){}
+ $('barra').textContent=`Ver carrito (${car.reduce((a,x)=>a+x.c,0)})`;
+ $('items').innerHTML=car.map((x,i)=>`<div class="l"><span>${esc(x.n)}${x.t?', talla '+esc(x.t):''}<br><b>${precio(x.p)}</b></span><button data-m="${i}">−</button>${x.c}<button data-s="${i}">+</button></div>`).join('')||'<p>Aún no has agregado productos.</p>';
+ $('total').textContent=car.length?'Total: '+totalTxt():'';
+}
+document.onclick=e=>{const d=e.target.dataset;
+ if(d.c){cat=d.c;ver()}
+ if(d.a){const p=D.productos[d.a],t=$('t'+d.a).value;if(p.tallas&&!t)return $('t'+d.a).focus(),e.target.textContent='Primero elige la talla';
+  const x=car.find(x=>x.n===p.nombre&&x.t===t);x?x.c++:car.push({n:p.nombre,t,p:p.precio,c:1});e.target.textContent='Agregado ✓';carrito()}
+ if(d.s){car[d.s].c++;carrito()}
+ if(d.m){if(--car[d.m].c<1)car.splice(d.m,1);carrito()}
+};
+$('barra').onclick=()=>$('dlg').showModal();$('cerrar').onclick=()=>$('dlg').close();
+$('comprar').onclick=()=>{
+ if(!car.length)return;
+ if(!D.whatsapp)return alert('La tienda aún no tiene número de WhatsApp configurado.');
+ if(!$('nom').value.trim())return $('nom').focus();
+ const m=[`Hola, quiero hacer este pedido en ${D.tienda}:`,'',...car.map(x=>`• ${x.c} x ${x.n}${x.t?' (talla '+x.t+')':''}: ${x.p>0?precio(x.p*x.c):'por consultar'}`),'','Total: '+totalTxt(),'Representante: '+$('nom').value,$('est').value?'Estudiante: '+$('est').value:''].join('\n');
+ location.href=`https://wa.me/${D.whatsapp}?text=${encodeURIComponent(m)}`;
+};
+$('logo').src=D.logo;$('titulo').textContent=document.title=D.tienda;ver();
+
+let aviso;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();aviso=e});
+if(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone)setTimeout(()=>{if(!$('dlg').open)$('inst').showModal()},1500);
+$('no').onclick=()=>$('inst').close();
+$('si').onclick=async()=>{
+ if(aviso){aviso.prompt();aviso=null;$('inst').close();return}
+ $('como').textContent=/iphone|ipad/i.test(navigator.userAgent)?'En Safari, toca Compartir y luego "Agregar a inicio".':'Abre esta página en Chrome, toca el menú ⋮ y elige "Instalar app" o "Agregar a pantalla principal".';
+ $('si').hidden=true;$('no').textContent='Entendido';
+};
+</script></body></html>
