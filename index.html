@@ -9,7 +9,7 @@ button,select,input{font:inherit;padding:9px 12px;border-radius:8px;border:1px s
 button{cursor:pointer}button.on{background:var(--azul);color:#fff}button.v{background:var(--verde);border-color:var(--verde);color:#fff;font-weight:bold}
 main{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;padding:0 12px;max-width:1000px;margin:auto}
 article{background:#fff;border:1px solid #dde3ee;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:7px}
-article img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px}h3{font-size:.95rem;margin:0;flex:1}b{color:var(--azul)}
+article img{width:100%;aspect-ratio:3/4;object-fit:contain;border-radius:6px}h3{font-size:.95rem;margin:0;flex:1}b{color:var(--azul)}
 #barra{position:fixed;left:12px;right:12px;bottom:12px;z-index:3;padding:15px}
 dialog{width:min(440px,94vw);border:0;border-radius:12px;padding:16px}
 .l{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid #ddd}.l span{flex:1}
@@ -38,7 +38,7 @@ function ver(){
  const cs=['Todo',...new Set(D.productos.filter(p=>p.visible).map(p=>p.categoria))];
  $('cats').innerHTML=cs.map(c=>`<button class="${c===cat?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
  $('lista').innerHTML=D.productos.map((p,i)=>!p.visible||(cat!=='Todo'&&p.categoria!==cat)?'':`<article><img src="${p.foto}" alt="${esc(p.nombre)}" loading="lazy"><h3>${esc(p.nombre)}</h3><b>${precio(p.precio)}</b>
- <select id="t${i}" aria-label="Talla"><option value="">Elige talla</option>${p.tallas.split(',').filter(Boolean).map(t=>`<option>${esc(t.trim())}</option>`).join('')}</select><button class="v" data-a="${i}">Agregar</button></article>`).join('');
+ ${p.tallas?`<select id="t${i}" aria-label="Talla"><option value="">Elige talla</option>${p.tallas.split(',').filter(Boolean).map(t=>`<option>${esc(t.trim())}</option>`).join('')}</select>`:''}<button class="v" data-a="${i}">Agregar</button></article>`).join('');
  carrito();
 }
 function carrito(){
@@ -49,7 +49,7 @@ function carrito(){
 }
 document.onclick=e=>{const d=e.target.dataset;
  if(d.c){cat=d.c;ver()}
- if(d.a){const p=D.productos[d.a],t=$('t'+d.a).value;if(p.tallas&&!t)return $('t'+d.a).focus(),e.target.textContent='Primero elige la talla';
+ if(d.a){const p=D.productos[d.a],t=p.tallas?$('t'+d.a).value:'';if(p.tallas&&!t)return $('t'+d.a).focus(),e.target.textContent='Primero elige la talla';
   const x=car.find(x=>x.n===p.nombre&&x.t===t);x?x.c++:car.push({n:p.nombre,t,p:p.precio,c:1});e.target.textContent='Agregado ✓';carrito()}
  if(d.s){car[d.s].c++;carrito()}
  if(d.m){if(--car[d.m].c<1)car.splice(d.m,1);carrito()}

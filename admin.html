@@ -15,7 +15,7 @@ function foto(box,p){const im=document.createElement('img'),f=document.createEle
  f.onchange=()=>{const o=new Image();o.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,520/o.width);c.width=o.width*k;c.height=o.height*k;
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(o,0,0,c.width,c.height);im.src=p.foto=c.toDataURL('image/jpeg',.8)};o.src=URL.createObjectURL(f.files[0])};
  box.append(im,f)}
-campo($('gen'),D,'tienda','Nombre de la tienda');campo($('gen'),D,'whatsapp','WhatsApp con código de país (ej. 584121234567)','tel');campo($('gen'),D,'moneda','Símbolo de moneda');
+campo($('gen'),D,'tienda','Nombre de la tienda');campo($('gen'),D,'whatsapp','Enlace o número de WhatsApp (ej. https://wa.me/584121234567)');campo($('gen'),D,'moneda','Símbolo de moneda');
 function ver(){$('lista').innerHTML='';D.productos.forEach((p,i)=>{const s=document.createElement('section');foto(s,p);
  campo(s,p,'nombre','Nombre');campo(s,p,'precio','Precio','number');campo(s,p,'categoria','Categoría');campo(s,p,'tallas','Tallas separadas por comas');
  const b=document.createElement('button'),q=document.createElement('button');
@@ -23,7 +23,8 @@ function ver(){$('lista').innerHTML='';D.productos.forEach((p,i)=>{const s=docum
  q.textContent='Eliminar';q.onclick=()=>{if(confirm('¿Eliminar '+p.nombre+'?')){D.productos.splice(i,1);ver()}};
  s.append(b,q);$('lista').append(s)})}
 $('nuevo').onclick=()=>{D.productos.push({nombre:'Producto nuevo',categoria:'Diario',precio:0,tallas:'S,M,L',foto:D.logo,visible:true});ver();$('lista').lastChild.scrollIntoView()};
-$('g').onclick=()=>{let n=D.whatsapp.replace(/\D/g,'');if(n.startsWith('0'))n='58'+n.slice(1);D.whatsapp=n;
+$('g').onclick=()=>{if(/wa\.me\/(message|qr)\//i.test(D.whatsapp))return alert('Ese enlace corto no sirve para enviar pedidos. Escribe el número, por ejemplo 584121234567.');
+ let n=D.whatsapp.split(/[?&]text=/)[0].replace(/\D/g,'');if(n.length<10)return alert('Revisa el número de WhatsApp: está incompleto.');if(n.startsWith('0'))n='58'+n.slice(1);D.whatsapp=n;
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['window.DATOS = '+JSON.stringify(D,null,1)+';\n'],{type:'text/javascript'}));a.download='datos.js';a.click()};
 ver();
 </script></body></html>
