@@ -20,7 +20,7 @@ dialog{border:0;border-radius:18px;padding:16px;width:min(460px,94vw);color:var(
 .cab{display:flex;justify-content:space-between;align-items:center}.cab h2{margin:0}
 .l{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #dde3ee}.l img{width:56px;height:64px;object-fit:contain;cursor:zoom-in}.l span{flex:1;font-size:.9rem}
 .l button{width:44px;padding:0}#dlg input{margin-top:8px}#comprar{width:100%;margin-top:12px}#total{font-size:1.2rem;font-weight:bold;text-align:right}
-#zoom{width:auto;max-width:96vw;padding:8px;text-align:center}#zoom img{display:block;max-width:100%;max-height:78dvh;margin:auto}#zoom button{margin-top:8px}
+#zoom{width:auto;max-width:96vw;padding:8px;text-align:center}#grande{max-height:78dvh;overflow:auto}#grande img{display:block;max-width:100%;max-height:76dvh;margin:0 auto 8px}#zoom button{margin-top:8px}
 #inst{text-align:center}#inst img{width:80px}
 </style></head><body>
 <header><img id="logo" alt="Escudo"><div><h1 id="titulo"></h1><p>Toca una foto para verla completa</p></div></header>
@@ -29,7 +29,7 @@ dialog{border:0;border-radius:18px;padding:16px;width:min(460px,94vw);color:var(
 <dialog id="dlg"><div class="cab"><h2>Tu carrito</h2><button id="cerrar">Cerrar</button></div><div id="items"></div><p id="total"></p>
 <div id="datos"><input id="nom" placeholder="Nombre del representante"><input id="est" placeholder="Estudiante y grado (opcional)">
 <button class="v" id="comprar">Enviar pedido por WhatsApp</button></div></dialog>
-<dialog id="zoom"><img id="grande" alt=""><button id="zc">Cerrar foto</button></dialog>
+<dialog id="zoom"><div id="grande"></div><button id="zc">Cerrar foto</button></dialog>
 <dialog id="inst"><img src="icono-192.png" alt=""><h2>Instala la tienda en tu teléfono</h2><p id="como">Tendrás el escudo en tu pantalla de inicio para entrar rápido.</p>
 <p><button class="v" id="si">Instalar</button> <button id="no">Ahora no</button></p></dialog>
 <script src="datos.js"></script>
@@ -57,7 +57,7 @@ function carrito(){
  $('total').textContent=car.length?'Total: '+totalTxt():'';$('datos').hidden=!car.length;
 }
 document.onclick=e=>{const d=e.target.dataset;
- if(e.target.matches('article img,.l img')){$('grande').src=e.target.src;$('grande').alt=e.target.alt;$('zoom').showModal()}
+ if(e.target.matches('article img,.l img')){const p=D.productos.find(p=>p.nombre===e.target.alt);$('grande').innerHTML=[e.target.src,...(p&&p.fotos||[])].map(f=>`<img src="${f}" alt="">`).join('');$('zoom').showModal()}
  if(d.c){cat=d.c;ver()}
  if(d.a){const p=D.productos[d.a],t=p.tallas?$('t'+d.a).value:'';if(p.tallas&&!t)return $('t'+d.a).focus(),e.target.textContent='Primero elige la talla';
   const x=car.find(x=>x.n===p.nombre&&x.t===t);x?x.c++:car.push({n:p.nombre,t,p:p.precio,c:1});e.target.textContent='Agregado ✓';setTimeout(b=>b.textContent='Agregar al carrito',1200,e.target);carrito()}

@@ -11,21 +11,26 @@ main{max-width:640px;margin:auto;padding:12px}details{background:#fff;border-rad
 summary{cursor:pointer;display:flex;align-items:center;gap:10px;font-weight:bold}summary img{width:52px;height:60px;object-fit:contain}summary span{flex:1}
 details>img{display:block;max-width:100%;max-height:260px;margin:10px auto}label{display:block;font-size:.85rem;margin-top:10px}details>button{margin:12px 8px 0 0}
 #g{position:fixed;left:12px;right:12px;bottom:12px;max-width:616px;margin:auto;min-height:56px;box-shadow:0 4px 16px #0004}#nuevo{width:100%}#bus{margin-top:6px}</style></head><body>
-<header><div><h1>Panel de la tienda</h1><p>1. Edita &nbsp; 2. Descarga datos.js &nbsp; 3. Súbelo a GitHub</p></div></header>
+<header><div><h1>Panel de la tienda</h1><p>Edita y toca «Guardar y publicar»</p></div></header>
 <main><details open><summary><span>Datos de la tienda y WhatsApp</span></summary><div id="gen"></div></details>
-<h2>Productos</h2><input id="bus" type="search" placeholder="Buscar producto"><p>Toca un producto para editarlo.</p><div id="lista"></div><button id="nuevo">+ Agregar producto</button></main>
-<button id="g" class="v">Descargar datos.js</button>
+<details id="cfg"><summary><span>Clave de GitHub (solo la primera vez)</span></summary><label>Pega tu clave<input id="clave" type="password"></label><button id="okc">Guardar clave</button> <button id="olv">Olvidar clave</button><button id="g">Descargar copia (datos.js)</button></details>
+<h2>Productos</h2><label>Subir varias fotos (crea un producto por cada una)<input id="varias" type="file" accept="image/*" multiple></label><input id="bus" type="search" placeholder="Buscar producto"><p>Toca un producto para editarlo.</p><div id="lista"></div><button id="nuevo">+ Agregar producto</button></main>
+<button id="pub" class="v">Guardar y publicar</button>
 <script src="datos.js"></script>
 <script>
 const D=window.DATOS,$=id=>document.getElementById(id);
 function campo(box,obj,k,txt,tipo='text'){const l=document.createElement('label'),i=document.createElement('input');l.textContent=txt;i.type=tipo;i.value=obj[k];
- if(tipo==='number'){i.step='0.01';i.min=0}
- i.oninput=()=>obj[k]=tipo==='number'?+i.value||0:i.value;l.append(i);box.append(l)}
-function foto(box,p){const im=document.createElement('img'),f=document.createElement('input');im.src=p.foto;f.type='file';f.accept='image/*';
- f.onchange=()=>{const o=new Image();o.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,520/o.width);c.width=o.width*k;c.height=o.height*k;
-  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(o,0,0,c.width,c.height);im.src=p.foto=c.toDataURL('image/jpeg',.8)};o.src=URL.createObjectURL(f.files[0])};
- box.append(im,f)}
-campo($('gen'),D,'tienda','Nombre de la tienda');campo($('gen'),D,'whatsapp','Enlace o número de WhatsApp');campo($('gen'),D,'moneda','Símbolo de moneda');
+ if(tipo==='number'){i.type='text';i.inputMode='decimal'}
+ i.oninput=()=>obj[k]=tipo==='number'?parseFloat(i.value.replace(',','.'))||0:i.value;l.append(i);box.append(l)}
+const reducir=f=>new Promise((ok,no)=>{const o=new Image();o.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,700/Math.max(o.width,o.height));c.width=o.width*k;c.height=o.height*k;
+ const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(o,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.75))};o.onerror=no;o.src=URL.createObjectURL(f)});
+let cargando=0;
+async function leer(files){cargando++;const r=[];for(const f of files){try{r.push(await reducir(f))}catch(e){alert('No se pudo leer '+f.name+'. Usa una foto JPG o PNG.')}}cargando--;return r}
+function archivo(box,txt,multi,fn){const l=document.createElement('label'),f=document.createElement('input');l.textContent=txt;f.type='file';f.accept='image/*';f.multiple=multi;f.onchange=async()=>{const r=await leer(f.files);if(r.length)fn(r);f.value=''};l.append(f);box.append(l)}
+function foto(box,p){const im=document.createElement('img'),g=document.createElement('div');im.src=p.foto;box.append(im);
+ archivo(box,'Cambiar foto principal',false,r=>{im.src=p.foto=r[0];box.querySelector('summary img').src=p.foto});
+ const extra=()=>{g.innerHTML='';(p.fotos||[]).forEach((s,j)=>{const b=document.createElement('button');b.innerHTML='<img height="50" alt=""> ✕';b.firstChild.src=s;b.onclick=()=>{p.fotos.splice(j,1);extra()};g.append(b)})};
+ archivo(box,'Agregar más fotos a este producto',true,r=>{p.fotos=(p.fotos||[]).concat(r);extra()});box.append(g);extra()}
 function ver(){$('lista').innerHTML='';D.productos.forEach((p,i)=>{const s=document.createElement('details'),h=document.createElement('summary'),m=document.createElement('img'),n=document.createElement('span');
  const titulo=()=>{n.textContent=p.nombre+' · '+(p.precio>0?D.moneda+p.precio:'sin precio')+(p.visible?'':' (oculto)');m.src=p.foto};titulo();h.append(m,n);s.append(h);
  foto(s,p);campo(s,p,'nombre','Nombre');campo(s,p,'precio','Precio','number');campo(s,p,'categoria','Categoría');campo(s,p,'tallas','Tallas separadas por comas (vacío si no usa)');
@@ -39,5 +44,28 @@ $('nuevo').onclick=()=>{D.productos.push({nombre:'Producto nuevo',categoria:'Dia
 $('g').onclick=()=>{if(/wa\.me\/(message|qr)\//i.test(D.whatsapp))return alert('Ese enlace corto no sirve para enviar pedidos. Escribe el número, por ejemplo 584121234567.');
  let n=D.whatsapp.split(/[?&]text=/)[0].replace(/\D/g,'');if(n.length<10)return alert('Revisa el número de WhatsApp: está incompleto.');if(n.startsWith('0'))n='58'+n.slice(1);D.whatsapp=n;
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['window.DATOS = '+JSON.stringify(D,null,1)+';\n'],{type:'text/javascript'}));a.download='datos.js';a.click()};
-ver();
+const u=location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]:'Dkaizer67',repo=location.pathname.split('/').filter(x=>x&&!x.includes('.'))[0]||'Romero';
+const API=`https://api.github.com/repos/${u}/${repo}/contents/`;
+let clave='';try{clave=localStorage.getItem('clave')||''}catch(e){}
+async function gh(ruta,op={},tipo='application/vnd.github+json'){const r=await fetch(API+ruta,{...op,cache:'no-store',headers:{Authorization:'Bearer '+clave,Accept:tipo}});
+ if(!r.ok)throw Error(r.status===401?'La clave no es válida o venció.':r.status===403||r.status===404?'La clave no tiene permiso para este repositorio (Contents: Read and write).':r.status===409?'El archivo cambió, vuelve a intentar.':'Error '+r.status);return r}
+const b64=b=>new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result.split(',')[1]);f.readAsDataURL(b)});
+$('okc').onclick=()=>{clave=$('clave').value.trim();try{localStorage.setItem('clave',clave)}catch(e){}location.reload()};
+$('olv').onclick=()=>{try{localStorage.removeItem('clave')}catch(e){}location.reload()};
+$('pub').onclick=async()=>{if(!clave){$('cfg').open=true;return $('cfg').scrollIntoView()}
+ if(cargando)return alert('Espera a que terminen de cargar las fotos.');
+ let n=D.whatsapp.split(/[?&]text=/)[0].replace(/\D/g,'');if(n.startsWith('0'))n='58'+n.slice(1);
+ if(/wa\.me\/(message|qr)\//i.test(D.whatsapp)||n.length<10)return alert('Revisa el número de WhatsApp.');D.whatsapp=n;
+ $('pub').disabled=true;$('pub').textContent='Guardando…';
+ try{const lista=await(await gh('')).json(),sha=(lista.find(f=>f.name==='datos.js')||{}).sha;
+  const content=await b64(new Blob(['window.DATOS = '+JSON.stringify(D,null,1)+';\n']));
+  await gh('datos.js',{method:'PUT',body:JSON.stringify({message:'Actualizar tienda',content,sha})});
+  alert('Guardado. Los clientes verán los cambios en 1 a 3 minutos.')}
+ catch(e){alert('No se guardó. '+e.message)}
+ $('pub').disabled=false;$('pub').textContent='Guardar y publicar'};
+$('varias').onchange=async()=>{const r=await leer($('varias').files);r.forEach(foto=>D.productos.push({nombre:'Producto nuevo',categoria:'Diario',precio:0,tallas:'S,M,L',foto,visible:true}));$('varias').value='';ver()};
+(async()=>{if(clave){try{const t=await(await gh('datos.js',{},'application/vnd.github.raw+json')).text();Object.assign(D,JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)))}
+ catch(e){alert('No pude leer los datos de GitHub. '+e.message);$('cfg').open=true;$('pub').disabled=true}}
+campo($('gen'),D,'tienda','Nombre de la tienda');campo($('gen'),D,'whatsapp','Enlace o número de WhatsApp');campo($('gen'),D,'moneda','Símbolo de moneda');
+ver()})();
 </script></body></html>
