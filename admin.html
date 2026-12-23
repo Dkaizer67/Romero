@@ -1,10 +1,20 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Administrar tienda</title>
-<style>body{font-family:system-ui,sans-serif;max-width:600px;margin:auto;padding:12px 12px 90px;background:#f6f8fb;color:#14213d}
-input,button{font:inherit;padding:9px;border-radius:8px;border:1px solid #bcc7d8;box-sizing:border-box}label{display:block;font-size:.85rem;margin-top:6px}label input{width:100%}
-section{background:#fff;padding:10px;border-radius:10px;margin:10px 0}section img{width:90px;display:block}
-#g{position:fixed;left:12px;right:12px;bottom:12px;background:#1d7a3c;color:#fff;font-weight:bold}</style></head><body>
-<h1>Administrar tienda</h1><p>Edita, toca <b>Descargar datos.js</b> y sube ese archivo a GitHub reemplazando el anterior. Hasta entonces los clientes no ven los cambios.</p>
-<section id="gen"></section><div id="lista"></div><button id="nuevo">Agregar producto</button><button id="g">Descargar datos.js</button>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Administrar tienda</title><style>:root{--azul:#174a96;--verde:#1d7a3c;--oro:#f0b323;--f:#eef2f9;--t:#14213d}
+*{box-sizing:border-box}body{margin:0;font-family:'Trebuchet MS',system-ui,sans-serif;background:var(--f);color:var(--t);padding-bottom:100px}
+header{background:var(--azul);color:#fff;display:flex;align-items:center;gap:14px;padding:16px;border-bottom:6px solid var(--oro)}
+header img{width:68px;height:68px;border-radius:50%;background:#fff}h1{font-size:1.15rem;margin:0}header p{margin:4px 0 0;font-size:.85rem}
+button,select,input{font:inherit;min-height:44px;padding:9px 14px;border-radius:10px;border:1px solid #bcc7d8;background:#fff;color:var(--t)}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--oro)}
+.v{background:var(--verde);border-color:var(--verde);color:#fff;font-weight:bold}
+input,select{width:100%}
+
+main{max-width:640px;margin:auto;padding:12px}details{background:#fff;border-radius:14px;margin:10px 0;padding:10px;box-shadow:0 2px 8px #174a9622}
+summary{cursor:pointer;display:flex;align-items:center;gap:10px;font-weight:bold}summary img{width:52px;height:60px;object-fit:contain}summary span{flex:1}
+details>img{display:block;max-width:100%;max-height:260px;margin:10px auto}label{display:block;font-size:.85rem;margin-top:10px}details>button{margin:12px 8px 0 0}
+#g{position:fixed;left:12px;right:12px;bottom:12px;max-width:616px;margin:auto;min-height:56px;box-shadow:0 4px 16px #0004}#nuevo{width:100%}#bus{margin-top:6px}</style></head><body>
+<header><div><h1>Panel de la tienda</h1><p>1. Edita &nbsp; 2. Descarga datos.js &nbsp; 3. Súbelo a GitHub</p></div></header>
+<main><details open><summary><span>Datos de la tienda y WhatsApp</span></summary><div id="gen"></div></details>
+<h2>Productos</h2><input id="bus" type="search" placeholder="Buscar producto"><p>Toca un producto para editarlo.</p><div id="lista"></div><button id="nuevo">+ Agregar producto</button></main>
+<button id="g" class="v">Descargar datos.js</button>
 <script src="datos.js"></script>
 <script>
 const D=window.DATOS,$=id=>document.getElementById(id);
@@ -15,14 +25,17 @@ function foto(box,p){const im=document.createElement('img'),f=document.createEle
  f.onchange=()=>{const o=new Image();o.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,520/o.width);c.width=o.width*k;c.height=o.height*k;
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(o,0,0,c.width,c.height);im.src=p.foto=c.toDataURL('image/jpeg',.8)};o.src=URL.createObjectURL(f.files[0])};
  box.append(im,f)}
-campo($('gen'),D,'tienda','Nombre de la tienda');campo($('gen'),D,'whatsapp','Enlace o número de WhatsApp (ej. https://wa.me/584121234567)');campo($('gen'),D,'moneda','Símbolo de moneda');
-function ver(){$('lista').innerHTML='';D.productos.forEach((p,i)=>{const s=document.createElement('section');foto(s,p);
- campo(s,p,'nombre','Nombre');campo(s,p,'precio','Precio','number');campo(s,p,'categoria','Categoría');campo(s,p,'tallas','Tallas separadas por comas');
+campo($('gen'),D,'tienda','Nombre de la tienda');campo($('gen'),D,'whatsapp','Enlace o número de WhatsApp');campo($('gen'),D,'moneda','Símbolo de moneda');
+function ver(){$('lista').innerHTML='';D.productos.forEach((p,i)=>{const s=document.createElement('details'),h=document.createElement('summary'),m=document.createElement('img'),n=document.createElement('span');
+ const titulo=()=>{n.textContent=p.nombre+' · '+(p.precio>0?D.moneda+p.precio:'sin precio')+(p.visible?'':' (oculto)');m.src=p.foto};titulo();h.append(m,n);s.append(h);
+ foto(s,p);campo(s,p,'nombre','Nombre');campo(s,p,'precio','Precio','number');campo(s,p,'categoria','Categoría');campo(s,p,'tallas','Tallas separadas por comas (vacío si no usa)');
+ s.addEventListener('input',titulo);
  const b=document.createElement('button'),q=document.createElement('button');
- const t=()=>b.textContent=p.visible?'Ocultar':'Mostrar (oculto)';t();b.onclick=()=>{p.visible=!p.visible;t()};
+ const t=()=>b.textContent=p.visible?'Ocultar':'Mostrar';t();b.onclick=()=>{p.visible=!p.visible;t();titulo()};
  q.textContent='Eliminar';q.onclick=()=>{if(confirm('¿Eliminar '+p.nombre+'?')){D.productos.splice(i,1);ver()}};
  s.append(b,q);$('lista').append(s)})}
-$('nuevo').onclick=()=>{D.productos.push({nombre:'Producto nuevo',categoria:'Diario',precio:0,tallas:'S,M,L',foto:D.logo,visible:true});ver();$('lista').lastChild.scrollIntoView()};
+$('bus').oninput=()=>[...$('lista').children].forEach((s,i)=>s.hidden=!D.productos[i].nombre.toLowerCase().includes($('bus').value.toLowerCase()));
+$('nuevo').onclick=()=>{D.productos.push({nombre:'Producto nuevo',categoria:'Diario',precio:0,tallas:'S,M,L',foto:D.logo,visible:true});$('bus').value='';ver();const u=$('lista').lastChild;u.open=true;u.scrollIntoView()};
 $('g').onclick=()=>{if(/wa\.me\/(message|qr)\//i.test(D.whatsapp))return alert('Ese enlace corto no sirve para enviar pedidos. Escribe el número, por ejemplo 584121234567.');
  let n=D.whatsapp.split(/[?&]text=/)[0].replace(/\D/g,'');if(n.length<10)return alert('Revisa el número de WhatsApp: está incompleto.');if(n.startsWith('0'))n='58'+n.slice(1);D.whatsapp=n;
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['window.DATOS = '+JSON.stringify(D,null,1)+';\n'],{type:'text/javascript'}));a.download='datos.js';a.click()};
